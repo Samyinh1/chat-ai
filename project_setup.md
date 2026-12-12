@@ -86,3 +86,66 @@ Never commit `.env`.
 1. Start Docker Desktop, create `.env`, run `docker compose up -d db`.
 2. Start the backend; confirm Flyway applies V1 and `validate` passes.
 3. Phase 3: `UserIdentityFilter`, `SessionService`, `SessionController`, `GlobalExceptionHandler`, Testcontainers tests (including foreign-owner 404).
+
+## Detailed phase checklist
+
+Legend: `[x]` done, `[ ]` not done.
+
+### Phase 0: Prerequisites
+- [x] Install JDK 25, Node 24 and Docker.
+- [x] Set up git and .gitignore.
+- [x] Create `.env` with a real `sk-ant-` key.
+- [ ] Create `.env.example` with placeholders (missing; listed in the layout above).
+- [x] Check that `project_setup.md` has no secrets in it before committing (checked: clean).
+
+### Phase 1: Database
+- [x] Start Docker Desktop and wait until it's running.
+- [x] Run `docker compose up -d db`.
+- [x] Confirm the container `chatapp-db` is up. Note: it is mapped to host port **5433**, not 5432. Check that `DB_URL` in `.env` matches.
+
+### Phase 2: Backend skeleton
+- [ ] Run `cd Backend` and `.\mvnw spring-boot:run`.
+- [ ] Check the log: Flyway applies V1__init, Hibernate validate passes, and the app starts.
+- [ ] Confirm the two tables and two indexes exist in Postgres.
+- [ ] Check that `GET /actuator/health` returns UP.
+
+### Phase 3: Identity and session CRUD
+- [x] Write `UserIdentityFilter`, which sets the owner_id for each request.
+- [x] Write `SessionService` with create, list, rename, delete and get messages.
+- [x] Write `SessionController`: list sessions (newest first), create, rename (PATCH), delete, return messages.
+- [x] Write DTOs and validation (max 8000 characters).
+- [x] Write `GlobalExceptionHandler` for 400, 404 and 500.
+- [x] Add the CORS config using `app.cors-origin`, and `@ConfigurationProperties` classes for `anthropic.*` and `chat.*`.
+- [x] Write Testcontainers tests (`SessionApiTests`), including "another owner's session returns 404". Written; test run not yet confirmed.
+
+### Phase 4: Claude streaming
+- [x] Create the `AnthropicClient` bean (`AnthropicConfig`), and fail clearly if the key is missing.
+- [x] Load history and trim it to `context-token-budget` (`ContextWindow`, estimate about 4 chars per token).
+- [x] Call the Messages API with streaming (`AnthropicClaudeStreamer`, behind the `ClaudeStreamer` interface).
+- [x] Add the SSE endpoint `POST /api/sessions/{id}/messages` (`ChatController`). Events: `start`, `token`, `title`, `done`, `error`.
+- [x] Save the user message first. After the reply, save the assistant message with its status and token counts, and bump `updated_at`.
+- [x] Handle stop or disconnect (save as STOPPED) and API errors or rate limits (save as ERROR and send an SSE error event).
+- [x] Generate a title from the first message (truncated first message, no extra API call).
+- [x] Write tests with a mocked Anthropic client (`ChatStreamTests`, `ContextWindowTests`). 17/17 backend tests pass.
+- [ ] Try it once against the real API (needs a valid `ANTHROPIC_API_KEY`).
+
+Test setup note: surefire runs with `-Duser.timezone=UTC` because Postgres 18 rejects `Asia/Calcutta`.
+
+### Phase 5: Frontend wiring
+- [ ] Write `api/client.js` and `api/sessions.js` (empty stubs now).
+- [ ] Write the `useSessions` and `useMessages` hooks with TanStack Query (empty stubs now).
+- [ ] Replace mockData in `Sidebar.jsx` and `ChatPage.jsx`, then delete `lib/mockData.js`.
+- [ ] Build Skeletons, ErrorBanner and ConfirmDialog (empty stubs now), and add rename and delete in the sidebar.
+- [ ] Write `api/stream.js`, which parses SSE through fetch and a reader.
+- [ ] Write the `useChatStream` hook with send, stop (AbortController) and error state.
+- [ ] Show streamed tokens in MessageList and MessageBubble, and add a stop button in Composer.
+- [ ] Write the `useAutoScroll` hook.
+- [ ] Build CodeBlock with markdown rendering and a copy button.
+- [ ] Handle the new-chat flow: create a session, navigate to `/chat/:id`, then send the first message.
+- [ ] Write the `stream.test.js` and `Composer.test.jsx` tests (empty files now).
+
+### Phases 6-9
+The original project document isn't available here; these usually cover final polish and docs.
+- [ ] 39. Handle empty states and long messages, and check mobile layout.
+- [ ] 40. Add a README section on how to run the project.
+- [ ] 41. Optionally add Dockerfiles and put them in the compose file.
