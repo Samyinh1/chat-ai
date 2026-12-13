@@ -7,7 +7,7 @@ import java.util.List;
 import com.chatapp.backend.session.ChatMessage;
 
 /**
- * Picks which stored messages go to Claude: newest first until the token budget is spent.
+ * Picks which stored messages go to the LLM: newest first until the token budget is spent.
  * Tokens are estimated (about 4 chars each); the API reports exact counts afterwards.
  */
 public final class ContextWindow {

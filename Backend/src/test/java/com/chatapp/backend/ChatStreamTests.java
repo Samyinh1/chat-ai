@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -24,8 +23,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-import com.anthropic.errors.RateLimitException;
-import com.chatapp.backend.chat.ClaudeStreamer;
+import com.chatapp.backend.chat.LlmApiException;
+import com.chatapp.backend.chat.LlmStreamer;
 import com.chatapp.backend.session.ChatMessage;
 import com.chatapp.backend.session.ChatMessageRepository;
 import com.chatapp.backend.session.ChatSessionRepository;
@@ -41,7 +40,7 @@ class ChatStreamTests {
     @Autowired MockMvc mvc;
     @Autowired ChatMessageRepository messageRepo;
     @Autowired ChatSessionRepository sessionRepo;
-    @MockitoBean ClaudeStreamer claude;
+    @MockitoBean LlmStreamer claude;
 
     final String owner = UUID.randomUUID().toString();
 
@@ -70,7 +69,7 @@ class ChatStreamTests {
             Consumer<String> onText = inv.getArgument(3);
             onText.accept("Hel");
             onText.accept("lo");
-            return new ClaudeStreamer.Usage(12, 2);
+            return new LlmStreamer.Usage(12, 2);
         });
         String id = newSession();
 
@@ -91,8 +90,7 @@ class ChatStreamTests {
         when(claude.stream(any(), any(), any(), any())).thenAnswer(inv -> {
             Consumer<String> onText = inv.getArgument(3);
             onText.accept("part");
-            throw RateLimitException.builder().headers(com.anthropic.core.http.Headers.builder().build())
-                    .body(com.anthropic.core.JsonValue.from("x")).build();
+            throw new LlmApiException(429, "x");
         });
         String id = newSession();
 

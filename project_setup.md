@@ -78,7 +78,7 @@ Never commit `.env`.
 | 2 Backend skeleton | Written and compiling; needs DB to verify Flyway and `validate` |
 | 3 Identity and session CRUD | Next |
 | 4 Claude streaming | Pending |
-| 5 Frontend skeleton | Layout done on mock data; REST wiring pending |
+| 5 Frontend wiring | Code written; tests/lint/build not yet run (low memory) |
 | 6-9 | Pending |
 
 ## Next steps
@@ -132,17 +132,21 @@ Legend: `[x]` done, `[ ]` not done.
 Test setup note: surefire runs with `-Duser.timezone=UTC` because Postgres 18 rejects `Asia/Calcutta`.
 
 ### Phase 5: Frontend wiring
-- [ ] Write `api/client.js` and `api/sessions.js` (empty stubs now).
-- [ ] Write the `useSessions` and `useMessages` hooks with TanStack Query (empty stubs now).
-- [ ] Replace mockData in `Sidebar.jsx` and `ChatPage.jsx`, then delete `lib/mockData.js`.
-- [ ] Build Skeletons, ErrorBanner and ConfirmDialog (empty stubs now), and add rename and delete in the sidebar.
-- [ ] Write `api/stream.js`, which parses SSE through fetch and a reader.
-- [ ] Write the `useChatStream` hook with send, stop (AbortController) and error state.
-- [ ] Show streamed tokens in MessageList and MessageBubble, and add a stop button in Composer.
-- [ ] Write the `useAutoScroll` hook.
-- [ ] Build CodeBlock with markdown rendering and a copy button.
-- [ ] Handle the new-chat flow: create a session, navigate to `/chat/:id`, then send the first message.
-- [ ] Write the `stream.test.js` and `Composer.test.jsx` tests (empty files now).
+- [x] Write `api/client.js` (fetch wrapper, anonymous `X-Owner-Id` UUID in localStorage, `ApiError`) and `api/sessions.js`.
+- [x] Write the `useSessions` (plus create/rename/delete mutations) and `useMessages` hooks with TanStack Query.
+- [x] Replace mockData in `Sidebar.jsx` and `ChatPage.jsx`, and delete `lib/mockData.js`.
+- [x] Build Skeletons, ErrorBanner and ConfirmDialog, and add rename (inline) and delete (with confirmation) in the sidebar.
+- [x] Write `api/stream.js`, which parses SSE through fetch and a reader (`createSseParser` handles split chunks, CRLF, comments).
+- [x] Write the `useChatStream` hook with send, stop (AbortController), error state and optimistic pending messages.
+- [x] Show streamed tokens in MessageList and MessageBubble (typing dots, caret), with a stop button in Composer.
+- [x] Write the `useAutoScroll` hook (stays pinned to the bottom unless the user scrolls up; "Latest" button).
+- [x] Build CodeBlock with markdown rendering, a language label and a copy button.
+- [x] Handle the new-chat flow: create a session, navigate to `/chat/:id` with the first message in router state, and ChatPage sends it.
+- [x] Write the `stream.test.js` and `Composer.test.jsx` tests.
+- [ ] Run `npm test`, `npm run lint` and `npm run build`. Not run yet: the machine ran out of memory (all Node processes crashed on start).
+- [ ] Do a manual end-to-end check with the backend running.
+
+Notes: `ChatPage` is keyed by `sessionId`, so switching chats resets the stream state and aborts any running stream. After Stop, the hook waits about 400 ms before refetching, because the backend saves the STOPPED reply only when its next write fails.
 
 ### Phases 6-9
 The original project document isn't available here; these usually cover final polish and docs.

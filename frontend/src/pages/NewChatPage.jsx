@@ -1,14 +1,31 @@
+import { useNavigate } from 'react-router-dom'
 import EmptyState from '../components/EmptyState.jsx'
 import Composer from '../components/Composer.jsx'
+import ErrorBanner from '../components/ErrorBanner.jsx'
+import { useCreateSession } from '../hooks/useSessions.js'
 
 export default function NewChatPage() {
-  // TODO: on send -> create session, navigate to /chat/:id, start stream
-  const handleSend = (text) => console.log('new chat:', text)
+  const navigate = useNavigate()
+  const create = useCreateSession()
+
+  // Create the session, then hand the first message to ChatPage, which streams it.
+  const handleSend = (text) => {
+    if (create.isPending) return
+    create.mutate(
+      {},
+      { onSuccess: (session) => navigate(`/chat/${session.id}`, { state: { initialMessage: text } }) },
+    )
+  }
 
   return (
     <>
       <EmptyState onPick={handleSend} />
-      <Composer onSend={handleSend} />
+      {create.error && (
+        <div className="mx-auto w-full max-w-3xl px-3">
+          <ErrorBanner message={create.error.message} onDismiss={() => create.reset()} />
+        </div>
+      )}
+      <Composer onSend={handleSend} streaming={create.isPending} />
     </>
   )
 }

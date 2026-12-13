@@ -11,11 +11,8 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import com.anthropic.errors.OverloadedException;
-import com.anthropic.errors.RateLimitException;
-import com.anthropic.errors.UnauthorizedException;
-import com.chatapp.backend.config.AnthropicProperties;
 import com.chatapp.backend.config.ChatProperties;
+import com.chatapp.backend.config.GroqProperties;
 import com.chatapp.backend.session.ChatMessage;
 import com.chatapp.backend.session.ChatMessageRepository;
 import com.chatapp.backend.session.ChatSession;
@@ -47,13 +44,13 @@ public class ChatStreamService {
     private final SessionService sessionService;
     private final ChatSessionRepository sessions;
     private final ChatMessageRepository messages;
-    private final ClaudeStreamer claude;
-    private final AnthropicProperties anthropic;
+    private final LlmStreamer llm;
+    private final GroqProperties groq;
     private final ChatProperties chat;
 
     /**
      * Runs on the request thread: ownership check (404), persisting the user message, then
-     * hands the slow Claude call to a virtual thread. Failures here are plain HTTP errors.
+     * hands the slow LLM call to a virtual thread. Failures here are plain HTTP errors.
      */
     public SseEmitter start(UUID owner, UUID sessionId, String content) {
         ChatSession session = sessionService.getOwned(owner, sessionId);
@@ -64,9 +61,9 @@ public class ChatStreamService {
 
         List<ChatTurn> turns = ContextWindow.trim(
                 messages.findBySessionIdOrderByCreatedAtAscIdAsc(sessionId), chat.contextTokenBudget());
-        String model = session.getModel() != null ? session.getModel() : anthropic.model();
+        String model = session.getModel() != null ? session.getModel() : groq.model();
         String system = session.getSystemPrompt() != null && !session.getSystemPrompt().isBlank()
-                ? session.getSystemPrompt() : anthropic.systemPrompt();
+                ? session.getSystemPrompt() : groq.systemPrompt();
 
         SseEmitter emitter = new SseEmitter(EMITTER_TIMEOUT_MS);
         AtomicBoolean clientGone = new AtomicBoolean();
@@ -96,7 +93,7 @@ public class ChatStreamService {
         try {
             send(emitter, "start", Map.of("userMessageId", user.getId()), clientGone);
 
-            ClaudeStreamer.Usage usage = claude.stream(model, system, turns, text -> {
+            LlmStreamer.Usage usage = llm.stream(model, system, turns, text -> {
                 if (clientGone.get()) {
                     throw new ClientGoneException();
                 }
@@ -131,7 +128,7 @@ public class ChatStreamService {
     }
 
     private ChatMessage saveReply(ChatSession session, StringBuilder reply, ChatMessage.Status status,
-                                  ClaudeStreamer.Usage usage) {
+                                  LlmStreamer.Usage usage) {
         ChatMessage m = new ChatMessage(session.getId(), ChatMessage.Role.assistant, reply.toString());
         m.setStatus(status);
         if (usage != null) {
@@ -173,14 +170,17 @@ public class ChatStreamService {
 
     /** Maps upstream failures to a stable code plus a message that is safe to show users. */
     static String[] describe(Exception e) {
-        if (e instanceof RateLimitException) {
-            return new String[]{"rate_limited", "Claude is rate limited right now. Try again in a moment."};
-        }
-        if (e instanceof OverloadedException) {
-            return new String[]{"overloaded", "Claude is overloaded. Try again shortly."};
-        }
-        if (e instanceof UnauthorizedException) {
-            return new String[]{"server_misconfigured", "The server's Claude credentials were rejected."};
+        if (e instanceof LlmApiException api) {
+            int s = api.status();
+            if (s == 429) {
+                return new String[]{"rate_limited", "The AI is rate limited right now. Try again in a moment."};
+            }
+            if (s == 503 || s == 529) {
+                return new String[]{"overloaded", "The AI is overloaded. Try again shortly."};
+            }
+            if (s == 401 || s == 403) {
+                return new String[]{"server_misconfigured", "The server's AI credentials were rejected."};
+            }
         }
         return new String[]{"upstream_error", "Something went wrong while generating the reply."};
     }
