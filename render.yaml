@@ -1,0 +1,45 @@
+databases:
+  - name: chatapp-db
+    plan: free            # free Postgres expires after 30 days; use basic-256mb for real use
+    databaseName: chatapp
+    user: chatapp
+
+services:
+  - type: web
+    name: chatapp-backend
+    runtime: docker
+    rootDir: Backend
+    dockerfilePath: ./Dockerfile
+    plan: free            # spins down when idle; use starter for always-on
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: checksPass   # deploy only after the GitHub Actions CI passes
+    envVars:
+      - key: DB_HOST
+        fromDatabase: { name: chatapp-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: chatapp-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: chatapp-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: chatapp-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: chatapp-db, property: password }
+      - key: GROQ_API_KEY
+        sync: false       # set in the Render dashboard
+      - key: CORS_ORIGIN
+        sync: false       # frontend URL, e.g. https://chatapp-frontend.onrender.com
+
+  - type: web
+    name: chatapp-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: checksPass
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false       # backend URL, e.g. https://chatapp-backend.onrender.com

@@ -13,6 +13,9 @@ function newUuid() {
   })
 }
 
+// Empty in dev (Vite proxies /api); the backend origin in production.
+export const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+
 export function getOwnerId() {
   if (cachedOwnerId) return cachedOwnerId
   try {
@@ -57,7 +60,7 @@ export async function toApiError(res) {
 export async function request(path, { method = 'GET', body, signal } = {}) {
   let res
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(`${API_BASE}/api${path}`, {
       method,
       headers: apiHeaders(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       body: body !== undefined ? JSON.stringify(body) : undefined,

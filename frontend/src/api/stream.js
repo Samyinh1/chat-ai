@@ -1,4 +1,4 @@
-import { ApiError, apiHeaders, toApiError } from './client.js'
+import { API_BASE, ApiError, apiHeaders, toApiError } from './client.js'
 
 /**
  * Incremental Server-Sent Events parser. Feed it decoded text chunks in any split;
@@ -55,7 +55,7 @@ export function createSseParser(onEvent) {
 export async function streamMessage(sessionId, content, { signal, onEvent }) {
   let res
   try {
-    res = await fetch(`/api/sessions/${sessionId}/messages`, {
+    res = await fetch(`${API_BASE}/api/sessions/${sessionId}/messages`, {
       method: 'POST',
       headers: apiHeaders({ 'Content-Type': 'application/json', Accept: 'text/event-stream' }),
       body: JSON.stringify({ content }),

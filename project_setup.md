@@ -153,3 +153,12 @@ The original project document isn't available here; these usually cover final po
 - [ ] 39. Handle empty states and long messages, and check mobile layout.
 - [ ] 40. Add a README section on how to run the project.
 - [ ] 41. Optionally add Dockerfiles and put them in the compose file.
+
+## Deployment (Render) and CI
+
+- `.github/workflows/ci.yml`: backend `mvnw verify` (Testcontainers), frontend lint + vitest + build, backend Docker build check.
+- `render.yaml` (Blueprint): Postgres, backend (Docker, `Backend/`), frontend static site (`frontend/`). `autoDeployTrigger: checksPass` makes Render deploy only after CI passes on `master`.
+- First deploy: Render dashboard > New > Blueprint > pick this repo. Then set the `sync: false` vars:
+  - backend: `GROQ_API_KEY`, `CORS_ORIGIN` (frontend URL, no trailing slash)
+  - frontend: `VITE_API_URL` (backend URL). It is baked in at build time, so redeploy the frontend after changing it.
+- Backend reads `DB_URL`, or builds it from `DB_HOST`/`DB_PORT`/`DB_NAME`; `PORT` is honored.

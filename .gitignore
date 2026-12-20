@@ -2,4 +2,6 @@
 target/
 node_modules/
 dist/
-.idea/
+.idea/*.log
+hs_err_pid*
+replay_pid*
