@@ -21,7 +21,7 @@ export default function NewChatPage() {
     <>
       <EmptyState onPick={handleSend} />
       {create.error && (
-        <div className="mx-auto w-full max-w-3xl px-3">
+        <div className="mx-auto w-full max-w-3xl px-4 pb-2">
           <ErrorBanner message={create.error.message} onDismiss={() => create.reset()} />
         </div>
       )}

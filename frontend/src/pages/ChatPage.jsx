@@ -34,7 +34,7 @@ export default function ChatPage({ sessionId }) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3">
         <p>Chat not found.</p>
-        <Link to="/" className="text-indigo-600 underline">
+        <Link to="/" className="font-medium text-indigo-600 hover:underline">
           Start a new chat
         </Link>
       </div>
@@ -53,7 +53,7 @@ export default function ChatPage({ sessionId }) {
         <MessageList messages={messages} />
       )}
       {streamError && (
-        <div className="mx-auto w-full max-w-3xl px-3 pb-2">
+        <div className="mx-auto w-full max-w-3xl px-4 pb-2">
           <ErrorBanner message={streamError} onDismiss={clearError} />
         </div>
       )}

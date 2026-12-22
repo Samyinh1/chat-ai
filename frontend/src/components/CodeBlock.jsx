@@ -1,4 +1,5 @@
 import { Children, isValidElement, useEffect, useRef, useState } from 'react'
+import { CheckIcon, CopyIcon } from './Icons.jsx'
 
 function textOf(node) {
   if (node == null || typeof node === 'boolean') return ''
@@ -31,15 +32,16 @@ export default function CodeBlock({ children }) {
   }
 
   return (
-    <div className="not-prose my-2 overflow-hidden rounded-lg border border-gray-700 bg-gray-950 text-gray-100">
-      <div className="flex items-center justify-between border-b border-gray-800 px-3 py-1 text-xs text-gray-400">
-        <span>{language ?? 'code'}</span>
+    <div className="not-prose my-3 overflow-hidden rounded-xl border border-slate-700 bg-slate-950 text-slate-100 shadow-sm">
+      <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-400">
+        <span className="font-medium uppercase tracking-wide">{language ?? 'code'}</span>
         <button
           type="button"
           onClick={copy}
-          className="rounded px-2 py-0.5 hover:bg-gray-800 hover:text-gray-100"
+          className="flex items-center gap-1.5 rounded-lg px-2 py-1 hover:bg-slate-800 hover:text-slate-100"
           aria-label={copied ? 'Copied' : 'Copy code'}
         >
+          {copied ? <CheckIcon size={14} className="text-emerald-400" /> : <CopyIcon size={14} />}
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>

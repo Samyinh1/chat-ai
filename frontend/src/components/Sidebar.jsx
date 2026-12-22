@@ -3,6 +3,7 @@ import { NavLink, useMatch, useNavigate } from 'react-router-dom'
 import { useDeleteSession, useRenameSession, useSessions } from '../hooks/useSessions.js'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import ErrorBanner from './ErrorBanner.jsx'
+import { BotAvatar, ChatIcon, PencilIcon, PlusIcon, TrashIcon } from './Icons.jsx'
 import { SessionListSkeleton } from './Skeletons.jsx'
 
 const MAX_TITLE_CHARS = 120
@@ -36,7 +37,7 @@ function SessionItem({ session, onNavigate, onDelete }) {
           if (e.key === 'Enter') commit()
           else if (e.key === 'Escape') setEditing(false)
         }}
-        className="w-full rounded-lg border border-indigo-400 bg-white px-3 py-2 text-sm outline-none dark:bg-gray-900"
+        className="w-full rounded-xl border border-indigo-400 bg-white px-3 py-2 text-sm outline-none ring-4 ring-indigo-500/10 dark:bg-slate-900"
       />
     )
   }
@@ -48,31 +49,32 @@ function SessionItem({ session, onNavigate, onDelete }) {
         onClick={onNavigate}
         title={session.title}
         className={({ isActive }) =>
-          `block truncate rounded-lg py-2 pl-3 pr-16 text-sm ${
+          `flex items-center gap-2.5 rounded-xl py-2.5 pl-3 pr-16 text-sm transition-colors ${
             isActive
-              ? 'bg-indigo-100 text-indigo-900 dark:bg-indigo-900/40 dark:text-indigo-100'
-              : 'hover:bg-gray-200 dark:hover:bg-gray-800'
+              ? 'bg-indigo-50 font-medium text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200'
+              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
           }`
         }
       >
-        {session.title}
+        <ChatIcon size={16} className="opacity-70" />
+        <span className="truncate">{session.title}</span>
       </NavLink>
-      <div className="absolute inset-y-0 right-1 flex items-center gap-0.5 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
+      <div className="absolute inset-y-0 right-1.5 flex items-center gap-0.5 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
         <button
           type="button"
           onClick={startEdit}
           aria-label={`Rename ${session.title}`}
-          className="rounded p-1 text-xs text-gray-500 hover:bg-gray-300 hover:text-gray-900 dark:hover:bg-gray-700 dark:hover:text-gray-100"
+          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-700 dark:hover:text-slate-100"
         >
-          ✎
+          <PencilIcon size={15} />
         </button>
         <button
           type="button"
           onClick={() => onDelete(session)}
           aria-label={`Delete ${session.title}`}
-          className="rounded p-1 text-xs text-gray-500 hover:bg-gray-300 hover:text-red-600 dark:hover:bg-gray-700"
+          className="rounded-lg p-1.5 text-slate-500 hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-500/20 dark:hover:text-red-400"
         >
-          🗑
+          <TrashIcon size={15} />
         </button>
       </div>
     </div>
@@ -97,25 +99,39 @@ export default function Sidebar({ onNavigate }) {
   }
 
   return (
-    <nav className="flex h-full flex-col p-3" aria-label="Chat sessions">
+    <nav className="flex h-full flex-col p-4" aria-label="Chat sessions">
+      <div className="mb-5 flex items-center gap-3 px-1">
+        <BotAvatar size={36} />
+        <div className="leading-tight">
+          <p className="text-base font-semibold">AI Chat</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Your assistant</p>
+        </div>
+      </div>
+
       <button
         type="button"
-        className="mb-3 w-full rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+        className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 px-3 py-2.5 text-sm font-medium text-white shadow-sm transition hover:from-indigo-600 hover:to-violet-700 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
         onClick={() => {
           navigate('/')
           onNavigate?.()
         }}
       >
-        + New chat
+        <PlusIcon size={16} />
+        New chat
       </button>
 
-      <div className="flex-1 overflow-y-auto">
+      <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Recent</p>
+
+      <div className="-mr-1 flex-1 overflow-y-auto pr-1">
         {isPending ? (
           <SessionListSkeleton />
         ) : error ? (
           <ErrorBanner message={error.message} onRetry={() => refetch()} />
         ) : sessions.length === 0 ? (
-          <p className="px-3 py-2 text-sm text-gray-500">No chats yet.</p>
+          <div className="flex flex-col items-center gap-2 px-3 py-8 text-center text-sm text-slate-500">
+            <ChatIcon size={24} className="opacity-40" />
+            <p>No chats yet.</p>
+          </div>
         ) : (
           <ul className="space-y-1">
             {sessions.map((s) => (

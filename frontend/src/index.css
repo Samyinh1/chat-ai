@@ -59,3 +59,26 @@ body {
     background: rgb(255 255 255 / 0.1);
   }
 }
+
+/* ---- Global polish ---- */
+body {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+html {
+  color-scheme: light dark;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(148 163 184 / 0.5) transparent;
+}
+button:not(:disabled),
+a {
+  cursor: pointer;
+}
+.markdown a:hover {
+  text-decoration: none;
+}
+.markdown blockquote {
+  border-left-color: var(--color-indigo-300);
+}

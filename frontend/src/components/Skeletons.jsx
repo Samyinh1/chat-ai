@@ -1,4 +1,4 @@
-const bar = 'animate-pulse rounded bg-gray-200 dark:bg-gray-800'
+const bar = 'animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800'
 
 export function SessionListSkeleton({ rows = 6 }) {
   return (
