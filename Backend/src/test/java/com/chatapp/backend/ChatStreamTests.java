@@ -54,6 +54,7 @@ class ChatStreamTests {
         MvcResult started = mvc.perform(post("/api/sessions/" + sessionId + "/messages").header(H, owner)
                         .contentType(APPLICATION_JSON).content("{\"content\":\"" + text + "\"}"))
                 .andExpect(request().asyncStarted()).andReturn();
+                
         // The emitter completes from a virtual thread; wait for it.
         await().until(() -> started.getAsyncResult(2000) != null || started.getResponse().isCommitted());
         return mvc.perform(asyncDispatch(started)).andReturn().getResponse().getContentAsString();
